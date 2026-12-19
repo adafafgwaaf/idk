@@ -1,0 +1,29 @@
+name: Build iOS
+on:
+  push:
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install XcodeGen
+        run: brew install xcodegen
+      - name: Generate Xcode project
+        run: cd ios && xcodegen generate
+      - name: Build (unsigned)
+        run: |
+          cd ios
+          xcodebuild -project PhoneCam.xcodeproj -scheme PhoneCam -configuration Release \
+            -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" build
+      - name: Package .ipa
+        run: |
+          cd ios/build/Build/Products/Release-iphoneos
+          mkdir Payload
+          cp -R PhoneCam.app Payload/
+          zip -qr PhoneCam.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PhoneCam-ipa
+          path: ios/build/Build/Products/Release-iphoneos/PhoneCam.ipa
